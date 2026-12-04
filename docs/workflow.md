@@ -4,7 +4,7 @@ FERAL learns predefined behaviors from frame labels. It produces per-frame class
 
 ## Install and check
 
-These examples target published **FERAL 1.0.6**, which includes `doctor`, `validate`, `--output-dir`, `load_default_config`, and `max_train_batches`. Check `python -m pip show feral` and `feral --help` for your installation; upgrade with `python -m pip install --upgrade feral` if needed. See the [CLI and Python API reference](reference.md).
+These examples target **FERAL 1.0.7**, which includes `doctor`, `validate`, `--output-dir`, `load_default_config`, and `max_train_batches`. Check `python -m pip show feral` and `feral --help` for your installation; upgrade with `python -m pip install --upgrade feral` if needed. See the [CLI and Python API reference](reference.md).
 
 Use an NVIDIA Ampere-or-newer GPU. CPU, Apple MPS, T4 and V100 are not supported for training/inference. See [hardware and recipes](hardware.md) before choosing a machine.
 
@@ -69,6 +69,6 @@ feral infer /path/to/model.pt /path/to/new_videos --output /path/to/predictions.
 
 Recent checkpoints contain class names and model configuration, so this command does not require the training labels file. For old checkpoints without class metadata, add `--labels-json /path/to/original_labels.json`. If the embedded config is absent too, inference uses historical defaults; the Python API accepts an original `training_cfg` dict for other legacy settings. Preserve the trained resolution and default inference settings unless intentionally comparing an alternative. Inference `--mode lite` changes overlap; it does **not** turn a large checkpoint into a small model. Add `--save_embeddings /path/to/embeddings` (v1.0.2+) to also save attention-pooled per-frame embeddings, one `{filename}.npz` per video holding an `embeddings` array aligned with the prediction JSON and a `metadata` JSON string with the checkpoint SHA-256, settings and timestamp; see the [reference](reference.md#command-line-interface).
 
-In published 1.0.6, `feral train --checkpoint` is ignored when a training split is present: it does not initialize or resume training. The warm-start fix is not yet released. Evaluation-only runs still use the supplied checkpoint.
+FERAL 1.0.7 fixes `feral train --checkpoint` warm-starting. Use a compatible backbone; matching labels retain the classifier, while changed target labels get a fresh classifier. Optimizer and schedule start fresh. Version 1.0.6 ignored the checkpoint during training, so upgrade before using it for transfer learning. Evaluation-only runs use the supplied checkpoint.
 
 For an agent, point it to this page, your video folder and label file, available compute, and your run budget. The [FERAL skill](../skills/feral-run/SKILL.md) adds the execution workflow. The [API reference](reference.md) and [structured API data](api-reference.json) are generated from the same source as the website API page; check the documented version and release status against the installed package. The skill does not grant permission to upload data or rent compute beyond your existing instructions.

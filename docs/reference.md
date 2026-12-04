@@ -1,9 +1,9 @@
 <!-- Generated from FERAL. Do not edit; run npm run docs:sync. -->
 # FERAL API reference
 
-**Unreleased development preview**, based on package version 1.0.6.
+Released version **1.0.7**.
 
-Source commit: [`6e4e82a`](https://github.com/Skovorp/feral/commit/6e4e82a63d37e0374cb824a11fada804cae2c488).
+Source commit: [`285f899`](https://github.com/Skovorp/feral/commit/285f899967d08881667b82a90f789101901e952f).
 
 [Read this reference on the website](https://www.getferal.ai/#api-docs).
 

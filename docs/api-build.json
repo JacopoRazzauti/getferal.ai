@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "package_version": "1.0.6",
+  "package_version": "1.0.7",
   "api_sha256": "b9bdf8d9a2bdfa0d63d56b9ae249908d812b561aa40a7ad1d56dfb04cffcc3cd",
-  "channel": "development",
-  "source_commit": "6e4e82a63d37e0374cb824a11fada804cae2c488",
+  "channel": "release",
+  "source_commit": "285f899967d08881667b82a90f789101901e952f",
   "source_dirty": false,
-  "bundle_sha256": "876a3a31e7ebde3516633fa9f3b2c5c52d40e83b79e483e265c01a3951bb65fc"
+  "bundle_sha256": "3c91de3ee97a8373a601b027d692049dc50b50292c80c5a6d73587202e2eeca0"
 }
