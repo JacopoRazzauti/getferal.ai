@@ -44,4 +44,4 @@ module.exports = {
                 }
             }
         };
-module.exports.content = ["./src/site.jsx"];
+module.exports.content = ["./src/**/*.jsx"];

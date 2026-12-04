@@ -2,7 +2,10 @@
   "name": "feral-docs",
   "private": true,
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node --test scripts/api-reference.test.mjs",
+    "docs:sync": "node scripts/sync-api-docs.mjs",
+    "docs:check": "node scripts/check-api-docs.mjs"
   },
   "dependencies": {
     "react": "17.0.2",

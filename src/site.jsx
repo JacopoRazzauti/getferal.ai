@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
+import ApiDocsSection from "./api-docs.jsx";
 const { useState, useEffect } = React;
 
         // Main App Component
@@ -609,7 +610,7 @@ const GettingStartedSection = ({ handleNavClick }) => (
       </div>
       <div className="terminal__body">
         <div><span className="prompt">$</span> pip install feral</div>
-        <div className="comment mt-2"># Provides: feral reencode | validate | train | train-config | infer</div>
+        <div className="comment mt-2"># Provides: feral doctor | reencode | validate | train | train-config | infer</div>
       </div>
     </div>
 
@@ -1601,7 +1602,7 @@ if __name__ == "__main__":
 
       <p className="text-gray-700 leading-relaxed mt-3">
         That single command installs the <code className="bg-gray-100 px-1 py-0.5 rounded">feral</code> CLI
-        with subcommands <code>reencode</code>, <code>validate</code>, <code>train</code>, <code>train-config</code>, and <code>infer</code>.
+        with subcommands <code>doctor</code>, <code>reencode</code>, <code>validate</code>, <code>train</code>, <code>train-config</code>, and <code>infer</code>.
       </p>
 
       <p className="text-gray-700 leading-relaxed mt-3">
@@ -1649,7 +1650,8 @@ if __name__ == "__main__":
             </tr>
           </thead>
           <tbody className="text-gray-700">
-            <tr className="border-b"><td className="px-4 py-2 font-mono">--checkpoint, -c PATH</td><td className="px-4 py-2">Resume / fine-tune from a saved checkpoint.</td></tr>
+            <tr className="border-b"><td className="px-4 py-2 font-mono">--checkpoint, -c PATH</td><td className="px-4 py-2">In published 1.0.6, only used for test/inference without a training split. Training ignores it due to a bug; the warm-start fix is not yet released.</td></tr>
+            <tr className="border-b"><td className="px-4 py-2 font-mono">--output-dir PATH</td><td className="px-4 py-2">Keep checkpoints, predictions and <code>run.json</code> in a new or empty run directory.</td></tr>
             <tr className="border-b"><td className="px-4 py-2 font-mono">--part_subsample FLOAT</td><td className="px-4 py-2">Use a fraction in (0-1) of training chunks. Useful for quick smoke tests on Colab.</td></tr>
             <tr className="border-b"><td className="px-4 py-2 font-mono">--subsample_keep_rare_threshold FLOAT</td><td className="px-4 py-2">When subsampling, keep all chunks containing classes whose frequency is below this threshold. Requires <code>--part_subsample</code>.</td></tr>
           </tbody>
@@ -1666,7 +1668,7 @@ if __name__ == "__main__":
       <pre className="bg-gray-900 text-green-300 p-4 rounded-md text-sm font-mono overflow-x-auto mb-2"><code>feral train-config /path/to/your_config.yaml</code></pre>
       <p className="text-gray-700 leading-relaxed mb-4 text-sm">
         Config follows the same schema as <code className="bg-gray-100 px-1 py-0.5 rounded">feral/default_config.yaml</code>.
-        See <a href="https://github.com/Skovorp/feral/tree/cleanup/configs" target="_blank" rel="noopener noreferrer" className="link"><code>configs/</code></a> in the repo for ready-to-edit examples (calms, ants, worms, mabe).
+        Load the packaged defaults in Python with <code>feral.load_default_config()</code>; see the <button onClick={() => handleNavClick("api-docs")} className="link">API reference</button> for an example.
       </p>
 
       {/* Inference */}
@@ -1674,12 +1676,13 @@ if __name__ == "__main__":
         6. Inference on new videos
       </h3>
       <p className="text-gray-700 leading-relaxed mb-2">
-        Run a trained checkpoint on a folder of unlabeled videos, no labels JSON needed:
+        Run a trained checkpoint on a folder of unlabeled videos:
       </p>
       <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-3"><code>feral infer /path/to/checkpoint.pth /path/to/videos</code></pre>
       <p className="text-gray-700 leading-relaxed mb-2 text-sm">
-        Checkpoints saved by FERAL embed the full training cfg, class names, and the <code>is_multilabel</code> flag, so the
-        inference command knows exactly how the model was trained.
+        Recent checkpoints embed the full training cfg, class names, and the <code>is_multilabel</code> flag.
+        For old checkpoints without class metadata, add <code>--labels-json /path/to/original_labels.json</code>.
+        If the config is also missing, inference uses historical defaults; the Python API accepts the original <code>training_cfg</code> for other legacy settings.
       </p>
       <h4 className="text-lg font-semibold text-gray-800 mt-4 mb-2">Useful flags for <code>feral infer</code></h4>
       <div className="overflow-x-auto mb-4">
@@ -1696,6 +1699,7 @@ if __name__ == "__main__":
             <tr className="border-b"><td className="px-4 py-2 font-mono">--batch_size, -b INT</td><td className="px-4 py-2">8</td><td className="px-4 py-2">DataLoader batch size for inference.</td></tr>
             <tr className="border-b"><td className="px-4 py-2 font-mono">--num_workers, -w INT</td><td className="px-4 py-2">4</td><td className="px-4 py-2">DataLoader workers.</td></tr>
             <tr className="border-b"><td className="px-4 py-2 font-mono">--compile</td><td className="px-4 py-2">off</td><td className="px-4 py-2">Wrap the model in <code>torch.compile</code> for faster inference.</td></tr>
+            <tr className="border-b"><td className="px-4 py-2 font-mono">--labels-json PATH</td><td className="px-4 py-2">none</td><td className="px-4 py-2">Original labels file for legacy checkpoints without class metadata.</td></tr>
             <tr className="border-b"><td className="px-4 py-2 font-mono">--save_embeddings PATH</td><td className="px-4 py-2">off</td><td className="px-4 py-2">Also write per-frame embeddings, one <code>.npz</code> per video, to this folder (v1.0.2+).</td></tr>
           </tbody>
         </table>
@@ -1719,9 +1723,8 @@ emb = d["embeddings"]                  # (frames, hidden_dim)
 meta = json.loads(str(d["metadata"]))  # checkpoint, settings, timestamp`}</code></pre>
 
       <p className="text-gray-700 leading-relaxed mb-4 text-sm">
-        Alternatively, you can also run inference through <code>feral train</code> by removing the train partition
-        from your config, or set <code>train</code>/<code>val</code>/<code>test</code> to empty arrays in your labels JSON
-        and put videos under <code>inference</code>.
+        For a labels file containing only test/inference splits, <code>feral train --checkpoint PATH</code>
+        also evaluates the supplied checkpoint. Standalone <code>feral infer</code> does not require changing your training splits.
       </p>
 
       {/* Step 7: Track performance */}
@@ -1877,12 +1880,14 @@ const ConfigDocsSection = ({ handleNavClick }) => (
     <h3 className="text-2xl font-semibold text-gray-800 mt-6 mb-3">Top-level</h3>
     <ParamTable>
       <ParamRow name="run_name" def="new_run" level="safe">Names the run. Used in checkpoint and answer filenames and as the W&amp;B run name. Cosmetic — set it to anything descriptive.</ParamRow>
-      <ParamRow name="backbone" def="vjepa2_vitl_diving48" level="high">The frozen video encoder the classifier is built on. Options span V-JEPA&nbsp;2 (<code>vjepa2_vitl_*</code>), V-JEPA&nbsp;2.1 (<code>vjepa2_1_vitb/l/g/gg_384</code>), and VideoPrism (<code>videoprism_v1_base/large</code>). Bigger is more accurate but far heavier — the giant/gigantic variants run out of memory (OOM) on a single 24&nbsp;GB GPU, and VideoPrism needs PyTorch&nbsp;≥&nbsp;2.5. Never swap this on an existing checkpoint: the head is trained for one encoder&apos;s feature space.</ParamRow>
+      <ParamRow name="backbone" def="vjepa2_vitl_diving48" level="high">The video encoder the classifier is built on; <code>freeze_encoder_layers</code> controls which blocks are trained. Options span V-JEPA&nbsp;2 (<code>vjepa2_vitl_*</code>), V-JEPA&nbsp;2.1 (<code>vjepa2_1_vitb/l/g/gg_384</code>), and VideoPrism (<code>videoprism_v1_base/large</code>). Larger backbones need more memory. Keep the backbone compatible with any saved checkpoint. FERAL requires PyTorch&nbsp;2.6+.</ParamRow>
       <ParamRow name="predict_per_item" def="64" level="high">How many per-frame predictions the model emits per chunk. In every shipped config this equals <code>chunk_length</code>. Leave it at 64 unless you change <code>chunk_length</code> to match — a mismatch misaligns predictions with frames.</ParamRow>
       <ParamRow name="seed" def="0" level="safe">RNG seed. Change it to get a different weight init and data order (e.g. to average several runs).</ParamRow>
       <ParamRow name="device" def="cuda" level="high">Compute device. FERAL relies on bfloat16 + flash-attention, which need a modern NVIDIA GPU — keep this <code>cuda</code>. <code>cpu</code> and <code>mps</code> will not run.</ParamRow>
-      <ParamRow name="starting_checkpoint" def="null" level="safe">Path to a checkpoint to warm-start / fine-tune from (<code>null</code> = fresh head). Same as <code>--checkpoint</code> on the CLI.</ParamRow>
-      <ParamRow name="max_batches" def="null" level="safe">Cap on batches per epoch (<code>null</code> = no cap). Set something small like 5 for a quick smoke test.</ParamRow>
+      <ParamRow name="starting_checkpoint" def="null" level="safe">Same as <code>--checkpoint</code>. In published 1.0.6, used only for test/inference when there is no training split. Training ignores it due to a bug; the warm-start fix is not yet released.</ParamRow>
+      <ParamRow name="output_dir" def="unset" level="safe">New or empty directory for <code>checkpoints/</code>, <code>answers/</code> and <code>run.json</code>. When unset, outputs use the working directory and no manifest is written.</ParamRow>
+      <ParamRow name="max_train_batches" def="unset" level="safe">Limit batches per training epoch while leaving validation, test and inference complete. For a smoke run, use 2 with <code>max_batches: null</code> to get past the first zero-learning-rate warmup step.</ParamRow>
+      <ParamRow name="max_batches" def="null" level="high">Limit batches in every phase, including validation, test and inference. Truncated held-out metrics do not describe the complete split. Use <code>max_train_batches</code> to limit only training.</ParamRow>
       <ParamRow name="multilabel_threshold" def="0.85" level="safe">Probability cutoff for turning per-frame scores into positive labels on multi-label datasets. Affects exported labels and reported metrics only, not training. Lower to catch more positives, raise for precision.</ParamRow>
     </ParamTable>
 
@@ -1946,139 +1951,6 @@ const ConfigDocsSection = ({ handleNavClick }) => (
     </div>
   </section>
 );
-
-const ApiDocsSection = ({ handleNavClick }) => (
-  <section id="api-docs" className="surface p-8 md:p-10">
-    <span className="pill bg-ink-100 text-ink-600 ring-1 ring-inset ring-ink-200">Reference · CLI &amp; Python API</span>
-    <h2 className="mt-3 text-3xl md:text-[2.5rem] font-semibold tracking-[-0.03em] text-ink-900">API documentation</h2>
-
-    <p className="text-gray-700 leading-relaxed mt-4">
-      FERAL exposes two interfaces: a command-line tool (<code className="bg-gray-100 px-1 py-0.5 rounded">feral ...</code>),
-      installed with the package, and a small Python API (<code className="bg-gray-100 px-1 py-0.5 rounded">import feral</code>)
-      for scripting. Both drive the same training and inference code. Parameter meanings are in the{" "}
-      <button onClick={() => handleNavClick("config-docs")} className="link">config documentation</button>.
-    </p>
-
-    {/* CLI */}
-    <h3 className="text-2xl font-semibold text-gray-800 mt-10 mb-3">Command-line interface</h3>
-
-    <h4 className="text-lg font-semibold text-gray-800 mt-6 mb-2"><code>feral reencode</code></h4>
-    <p className="text-gray-700 leading-relaxed mb-2 text-sm">Re-encode videos into a format that supports fast random frame access. Installs FFmpeg if it isn&apos;t found.</p>
-    <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-3"><code>feral reencode INPUT_DIR OUTPUT_DIR [-p PROCESSES] [-s SMALLEST_SIDE]</code></pre>
-    <div className="overflow-x-auto mb-6 rounded-xl border border-gray-200">
-      <table className="w-full text-left text-sm min-w-[560px]">
-        <thead className="text-xs uppercase bg-gray-50 text-gray-500"><tr><th className="px-4 py-2.5 font-medium">Argument</th><th className="px-4 py-2.5 font-medium">Description</th></tr></thead>
-        <tbody className="text-gray-700">
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">INPUT_DIR</td><td className="px-4 py-2.5">Directory of input videos (must contain only videos).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">OUTPUT_DIR</td><td className="px-4 py-2.5">Destination directory (must be empty or not yet exist).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--processes, -p</td><td className="px-4 py-2.5">Parallel worker processes. Default 4.</td></tr>
-          <tr><td className="px-4 py-2.5 font-mono text-[13px]">--smallest-side, -s</td><td className="px-4 py-2.5">Downscale so the shortest side is at most this many px, preserving aspect ratio. Default 512.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h4 className="text-lg font-semibold text-gray-800 mt-6 mb-2"><code>feral train</code></h4>
-    <p className="text-gray-700 leading-relaxed mb-2 text-sm">Interactive training from a video folder and a labels JSON. Prompts for W&amp;B logging unless you pass a flag.</p>
-    <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-3"><code>feral train VIDEO_FOLDER LABELS_JSON [--mode lite|max|rare] [--resolution PX]
-           [--no-wandb] [--public-wandb] [-c CHECKPOINT]
-           [--part_subsample F] [--subsample_keep_rare_threshold F]
-           [--gradient-checkpointing]</code></pre>
-    <div className="overflow-x-auto mb-6 rounded-xl border border-gray-200">
-      <table className="w-full text-left text-sm min-w-[560px]">
-        <thead className="text-xs uppercase bg-gray-50 text-gray-500"><tr><th className="px-4 py-2.5 font-medium">Argument</th><th className="px-4 py-2.5 font-medium">Description</th></tr></thead>
-        <tbody className="text-gray-700">
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">VIDEO_FOLDER</td><td className="px-4 py-2.5">Folder of re-encoded training videos.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">LABELS_JSON</td><td className="px-4 py-2.5">Path to your <code>labels.json</code> (see Label Preparation).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--mode</td><td className="px-4 py-2.5">Apply a preset: <code>lite</code>, <code>max</code>, or <code>rare</code>. See the config docs.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--resolution</td><td className="px-4 py-2.5">Square input resolution, e.g. 384. Overrides the backbone default.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--no-wandb</td><td className="px-4 py-2.5">Skip Weights &amp; Biases; print metrics to stdout only (non-interactive).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--public-wandb</td><td className="px-4 py-2.5">Log to the shared community W&amp;B account, no prompt (public). Goes through <code>wandb.getferal.ai</code>; falls back to stdout if it cannot be reached.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--checkpoint, -c</td><td className="px-4 py-2.5">Warm-start / fine-tune from a saved checkpoint.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--part_subsample</td><td className="px-4 py-2.5">Keep a fraction (0–1) of training chunks. Good for quick tests.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--subsample_keep_rare_threshold</td><td className="px-4 py-2.5">When subsampling, keep all chunks with classes below this frequency. Requires <code>--part_subsample</code>.</td></tr>
-          <tr><td className="px-4 py-2.5 font-mono text-[13px]">--gradient-checkpointing</td><td className="px-4 py-2.5">Trade speed for a big VRAM cut (V-JEPA only).</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h4 className="text-lg font-semibold text-gray-800 mt-6 mb-2"><code>feral train-config</code></h4>
-    <p className="text-gray-700 leading-relaxed mb-2 text-sm">Non-interactive training from a YAML config — for HPC jobs, CI, or scripted sweeps. The config follows the schema in the <button onClick={() => handleNavClick("config-docs")} className="link">config documentation</button>; set <code>data.prefix</code> (video folder) and <code>data.label_json</code> inside it.</p>
-    <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-6"><code>feral train-config path/to/config.yaml</code></pre>
-
-    <h4 className="text-lg font-semibold text-gray-800 mt-6 mb-2"><code>feral infer</code></h4>
-    <p className="text-gray-700 leading-relaxed mb-2 text-sm">Label a folder of unlabeled videos from a trained checkpoint. Data and model settings are read from the checkpoint, so no config or labels JSON is needed.</p>
-    <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-3"><code>feral infer CHECKPOINT VIDEO_FOLDER [-o OUTPUT] [-b BATCH_SIZE]
-           [-w NUM_WORKERS] [--compile] [--mode lite|max] [--resolution PX]</code></pre>
-    <div className="overflow-x-auto mb-6 rounded-xl border border-gray-200">
-      <table className="w-full text-left text-sm min-w-[560px]">
-        <thead className="text-xs uppercase bg-gray-50 text-gray-500"><tr><th className="px-4 py-2.5 font-medium">Argument</th><th className="px-4 py-2.5 font-medium">Description</th></tr></thead>
-        <tbody className="text-gray-700">
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">CHECKPOINT</td><td className="px-4 py-2.5">Path to a checkpoint from <code>feral train</code> (under <code>checkpoints/</code>).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">VIDEO_FOLDER</td><td className="px-4 py-2.5">Folder of videos to label.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--output, -o</td><td className="px-4 py-2.5">Output JSON path. Default <code>inference_&lt;folder&gt;.json</code>.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--batch_size, -b</td><td className="px-4 py-2.5">Batch size. Default 8.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--num_workers, -w</td><td className="px-4 py-2.5">DataLoader workers. Default 4.</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--compile</td><td className="px-4 py-2.5">Compile the model with <code>torch.compile</code> (faster after warm-up).</td></tr>
-          <tr className="border-b border-gray-100"><td className="px-4 py-2.5 font-mono text-[13px]">--mode</td><td className="px-4 py-2.5">Overlap preset — <code>lite</code> (50%, faster) or <code>max</code> (80% + smoothing). Model size stays as trained.</td></tr>
-          <tr><td className="px-4 py-2.5 font-mono text-[13px]">--resolution</td><td className="px-4 py-2.5">Override the square input resolution (default: as trained).</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    {/* Python API */}
-    <h3 className="text-2xl font-semibold text-gray-800 mt-10 mb-3">Python API</h3>
-    <p className="text-gray-700 leading-relaxed mb-3 text-sm">
-      <code className="bg-gray-100 px-1 py-0.5 rounded">import feral</code> exposes the public surface below. Imports are lazy —
-      heavy dependencies like torch load only when you touch a symbol that needs them, so <code>import feral</code> stays fast.
-    </p>
-    <div className="overflow-x-auto mb-6 rounded-xl border border-gray-200">
-      <table className="w-full text-left text-sm min-w-[640px]">
-        <thead className="text-xs uppercase bg-gray-50 text-gray-500"><tr><th className="px-4 py-2.5 font-medium">Symbol</th><th className="px-4 py-2.5 font-medium">Description</th></tr></thead>
-        <tbody className="text-gray-700">
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">run_training(cfg)</td><td className="px-4 py-2.5">Train from a config <em>dict</em> (same schema as <code>default_config.yaml</code>). Writes checkpoints to <code>checkpoints/</code> and predictions to <code>answers/</code>; returns <code>None</code>.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">run_inference_folder(checkpoint_path, video_folder, output=None, batch_size=8, num_workers=4, compile=False, mode=None, resolution=None)</td><td className="px-4 py-2.5">Label every video in <code>video_folder</code> from a checkpoint and write a JSON of per-frame predictions.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">apply_mode(cfg, mode)</td><td className="px-4 py-2.5">Return <code>cfg</code> deep-merged with a preset overlay (<code>"lite"</code>, <code>"max"</code>, <code>"rare"</code>). Non-mutating.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">PRESETS</td><td className="px-4 py-2.5">Dict of the preset overlays, keyed by mode name.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">BACKBONES</td><td className="px-4 py-2.5">Dict of available backbones → build spec (<code>source</code>, slug/hub name, <code>hidden_dim</code>, <code>img_size</code>).</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">FeralModel</td><td className="px-4 py-2.5">The <code>nn.Module</code>: frozen backbone + classification head.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">ClsDataset</td><td className="px-4 py-2.5">The chunked-video <code>Dataset</code> used for training and evaluation.</td></tr>
-          <tr className="border-b border-gray-100 align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">validate_labels_json(labels_json, video_folder)</td><td className="px-4 py-2.5">Validate a labels dict against the video folder, raising clear errors on problems.</td></tr>
-          <tr className="align-top"><td className="px-4 py-2.5 font-mono text-[12.5px]">__version__</td><td className="px-4 py-2.5">Installed FERAL version string.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h4 className="text-lg font-semibold text-gray-800 mt-6 mb-2">Example</h4>
-    <pre className="bg-ink-950 text-accent-300 font-mono text-[13px] rounded-xl p-4 overflow-x-auto border border-ink-800/50 mb-3"><code>{`from importlib.resources import files
-import yaml
-import feral
-
-# Load the packaged defaults, then apply the "lite" preset.
-with files("feral").joinpath("default_config.yaml").open() as f:
-    cfg = yaml.safe_load(f)
-cfg = feral.apply_mode(cfg, "lite")
-
-# Point it at your data and name the run.
-cfg["data"]["prefix"] = "reencoded_videos/"
-cfg["data"]["label_json"] = "labels.json"
-cfg["run_name"] = "my_run"
-cfg["wandb"] = None
-
-feral.run_training(cfg)   # writes checkpoints/my_run_best_checkpoint.pt
-
-# Label new videos with the trained checkpoint.
-feral.run_inference_folder(
-    "checkpoints/my_run_best_checkpoint.pt",
-    "new_videos/",
-    output="predictions.json",
-)`}</code></pre>
-    <p className="text-gray-700 leading-relaxed text-sm">
-      For the command-line equivalent of every step above, see{" "}
-      <button onClick={() => handleNavClick("running-feral")} className="link">Running FERAL</button>.
-    </p>
-  </section>
-);
-
 
  const DatasetValidatorSection = () => {
     const [file, setFile] = useState(null);
@@ -2978,7 +2850,7 @@ feral.run_inference_folder(
             const items = [
                 {
                     q: "How do I install FERAL?",
-                    a: <span>One command: <code className="bg-gray-100 px-1 py-0.5 rounded">pip install feral</code>. This installs the <code>feral</code> CLI with subcommands <code>reencode</code>, <code>validate</code>, <code>train</code>, <code>train-config</code>, and <code>infer</code>. You need Python 3.10+ and PyTorch 2.6+.</span>,
+                    a: <span>One command: <code className="bg-gray-100 px-1 py-0.5 rounded">pip install feral</code>. This installs the <code>feral</code> CLI with subcommands <code>doctor</code>, <code>reencode</code>, <code>validate</code>, <code>train</code>, <code>train-config</code>, and <code>infer</code>. You need Python 3.10+ and PyTorch 2.6+.</span>,
                 },
                 {
                     q: "How do I cite FERAL?",
@@ -2998,11 +2870,11 @@ feral.run_inference_folder(
                 },
                 {
                     q: "Do I need labels for inference videos?",
-                    a: <span>No. Videos listed under <code>splits.inference</code> do not need entries in <code>labels</code>. Training uses one <code>labels.json</code>; when adding or removing sessions, update its labels and splits together. You can also run a trained checkpoint on any folder of videos with <code>feral infer CHECKPOINT VIDEO_FOLDER</code>, no JSON required.</span>,
+                    a: <span>No frame annotations are needed for inference videos. Recent checkpoints contain class metadata, so <code>feral infer CHECKPOINT VIDEO_FOLDER</code> needs no labels file. Old checkpoints without that metadata require <code>--labels-json</code> with the original class mapping. Videos listed under <code>splits.inference</code> do not need entries in <code>labels</code>.</span>,
                 },
                 {
                     q: "Where are training results saved?",
-                    a: <span>Per-frame predictions land in <code className="bg-gray-100 px-1 py-0.5 rounded">answers/_inference_&#123;run_name&#125;_&#123;timestamp&#125;.json</code> after a training run, or in <code>inference_&#123;folder_name&#125;.json</code> after standalone <code>feral infer</code> (configurable with <code>--output</code>). Checkpoints embed the full training cfg, class names, and the multi-label flag.</span>,
+                    a: <span>Training checkpoints are saved under <code>checkpoints/</code>; predictions for the available evaluation/inference splits go under <code>answers/</code>. Set <code>--output-dir</code> to a new or empty directory to group them with a <code>run.json</code> status/recipe record. Standalone <code>feral infer</code> writes <code>inference_&#123;folder_name&#125;.json</code>, configurable with <code>--output</code>.</span>,
                 },
                 {
                     q: "How do W&B logging options work?",

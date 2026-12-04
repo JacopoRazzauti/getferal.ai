@@ -2,11 +2,12 @@
 
 > Supervised raw-video-to-frame-label toolkit for animal behavior. Runs on user-provided NVIDIA GPUs; annotations define the behavior vocabulary.
 
-The website is the documentation source. Inspect the installed CLI help before using workflow commands.
+The API reference is generated from FERAL's CLI and public Python source. Its Markdown, JSON and website views share one API fingerprint. Check its version and release status against the installed package (`python -m pip show feral`), and inspect the installed CLI help before using workflow commands. An unreleased preview may describe behavior that is not installed yet.
 
 ## Documentation
 
-- [Released CLI and Python API](https://www.getferal.ai/docs/reference.md): CLI commands and packaged configuration without browser execution.
+- [CLI and Python API](https://www.getferal.ai/docs/reference.md): generated commands, options, defaults and public Python signatures without browser execution.
+- [Structured API reference](https://www.getferal.ai/docs/api-reference.json): the same API as JSON, with package version and SHA-256 fingerprint. [Source status](https://www.getferal.ai/docs/api-source.json) identifies the source commit, uncommitted changes, and release or development documentation.
 
 - [Run FERAL](https://www.getferal.ai/docs/workflow.md): labels schema, validation, local training, smoke checks and checkpoint-only inference.
 - [Hardware and recipes](https://www.getferal.ai/docs/hardware.md): measured GPU requirements, runtimes and recipe trade-offs from bioRxiv v2.

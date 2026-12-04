@@ -1,0 +1,22 @@
+name: API documentation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check generated page API and source commit against FERAL
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run docs:check
+      - name: Check committed build assets are current
+        run: git diff --exit-code -- assets docs/reference.md docs/api-build.json

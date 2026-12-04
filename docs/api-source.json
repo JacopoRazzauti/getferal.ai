@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "version": "1.0.6",
+  "api_sha256": "b9bdf8d9a2bdfa0d63d56b9ae249908d812b561aa40a7ad1d56dfb04cffcc3cd",
+  "source_commit": "6e4e82a63d37e0374cb824a11fada804cae2c488",
+  "source_dirty": false,
+  "channel": "development"
+}
