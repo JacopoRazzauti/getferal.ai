@@ -20,3 +20,28 @@ jobs:
         run: npm run docs:check
       - name: Check committed build assets are current
         run: git diff --exit-code -- assets docs/reference.md docs/api-build.json
+  deployed-reference:
+    name: Verify deployed documentation
+    needs: reference
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Legacy Pages deploys main independently. Wait for its output here;
+      # neither Pages nor the Feral build depends on this verification job.
+      - name: Wait for Pages and verify this build's exact Feral source commit
+        run: |
+          for attempt in $(seq 1 40); do
+            if node scripts/check-api-docs.mjs --deployed > /tmp/feral-deployed-api.log 2>&1; then
+              cat /tmp/feral-deployed-api.log
+              exit 0
+            fi
+            echo "Waiting for the matching Pages deployment ($attempt/40)"
+            sleep 15
+          done
+          cat /tmp/feral-deployed-api.log
+          exit 1
