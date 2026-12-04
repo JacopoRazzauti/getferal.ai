@@ -8,10 +8,16 @@ const read = path => readFile(new URL(path, root), 'utf8');
 const readJson = async path => JSON.parse(await read(path));
 const [mode, value] = process.argv.slice(2);
 
-if (mode === '--live') {
+if (mode === '--live' || mode === '--deployed') {
   const base = 'https://www.getferal.ai';
-  const version = (await fetchJson('https://pypi.org/pypi/feral/json')).info.version;
-  const canonical = await fetchCanonical({ channel: 'release', version });
+  // Deployment verification compares the exact source snapshot from this site
+  // build. It must not depend on PyPI publication happening first.
+  const canonical = mode === '--deployed'
+    ? { reference: validateReference(await readJson('docs/api-reference.json')),
+        source: await readJson('docs/api-source.json') }
+    : await fetchCanonical({ channel: 'release', version: (await fetchJson('https://pypi.org/pypi/feral/json')).info.version });
+  validateSource(canonical.source, canonical.reference);
+  const version = canonical.reference.package_version;
   const published = await fetchJson(`${base}/docs/api-reference.json`);
   const build = await fetchJson(`${base}/docs/api-build.json`);
   assertMatches(published, canonical.reference);
@@ -30,7 +36,10 @@ if (mode === '--live') {
   const response = await fetch(`${base}/assets/site.js`, { signal: AbortSignal.timeout(30000) });
   assert(response.ok, 'Could not fetch live site bundle');
   assert.equal(sha256(Buffer.from(await response.arrayBuffer())), build.bundle_sha256, 'Live JavaScript is stale');
-  console.log(`Live API page matches latest PyPI ${version}, commit ${canonical.source.source_commit}: ${canonical.reference.api_sha256}`);
+  if (mode === '--deployed') {
+    assert.equal(build.bundle_sha256, sha256(await readFile(new URL('assets/site.js', root))), 'Live website differs from this exact site build');
+  }
+  console.log(`Live API page matches ${mode === '--live' ? 'latest PyPI' : 'this build of FERAL'} ${version}, commit ${canonical.source.source_commit}: ${canonical.reference.api_sha256}`);
 } else {
   const reference = validateReference(await readJson('docs/api-reference.json'));
   const source = await readJson('docs/api-source.json');
