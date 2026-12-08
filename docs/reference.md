@@ -1,9 +1,9 @@
 <!-- Generated from FERAL. Do not edit; run npm run docs:sync. -->
 # FERAL API reference
 
-Released version **1.0.7**.
+Released version **1.0.8**.
 
-Source commit: [`285f899`](https://github.com/Skovorp/feral/commit/285f899967d08881667b82a90f789101901e952f).
+Source commit: [`af0cc84`](https://github.com/Skovorp/feral/commit/af0cc8436ec2d978db3ddc61e878aa8dc7e0562f).
 
 [Read this reference on the website](https://www.getferal.ai/#api-docs).
 
@@ -98,7 +98,7 @@ feral infer [-h] [--labels-json LABELS_JSON] [--output OUTPUT]
 | `--labels-json` | None | Original labels.json for old checkpoints without class metadata; no retraining needed |
 | `--output`, `-o` | None | Output JSON path (default: inference_<folder_name>.json) |
 | `--batch_size`, `-b` | 8 | Batch size (default: 8) |
-| `--num_workers`, `-w` | 4 | DataLoader workers (default: 4) |
+| `--num_workers`, `-w` | -1 | DataLoader workers (default: -1 = auto, min(16, available CPUs); 0 = main process) |
 | `--compile` | False | Compile model with torch.compile |
 | `--mode` | None | Inference overlap preset (model size is fixed by the checkpoint): lite (50% chunk overlap, faster); max (80% overlap + 9-frame smoothing, smoother labels, slower). Choices: lite, max. |
 | `--resolution` | None | Override the square input resolution at inference (default: as trained, read from the checkpoint). |
@@ -150,7 +150,7 @@ Run training, optionally recording lifecycle in output_dir/run.json.
 ### run_inference_folder
 
 ```python
-run_inference_folder(checkpoint_path, video_folder, output=None, batch_size=8, num_workers=4, compile=False, mode=None, resolution=None, save_embeddings=None, labels_json=None, training_cfg=None)
+run_inference_folder(checkpoint_path, video_folder, output=None, batch_size=8, num_workers=-1, compile=False, mode=None, resolution=None, save_embeddings=None, labels_json=None, training_cfg=None)
 ```
 
 Run inference on every video in video_folder using a saved checkpoint and write results to JSON.
@@ -165,7 +165,8 @@ the (frames, hidden_dim) attention-pooled per-frame embeddings and a JSON metada
 string recording the checkpoint and settings that produced them. For old
 checkpoints, ``labels_json`` is the original labels.json path (class metadata
 only), and ``training_cfg`` can supply the original config dict when none was
-saved. Embedded cfg remains authoritative.
+saved. Embedded cfg remains authoritative. ``num_workers=-1`` sizes the loader
+to the available CPUs (capped at 16), the same as training.
 
 ### apply_mode
 
@@ -218,4 +219,4 @@ validate_labels_json(labels_json: dict[str, Any], video_folder: str | os.PathLik
 Validate the label JSON up-front so users get clear errors instead of
 cryptic crashes deep in training.
 
-API SHA-256: `b9bdf8d9a2bdfa0d63d56b9ae249908d812b561aa40a7ad1d56dfb04cffcc3cd`
+API SHA-256: `713805645bae5a8a73f84bafe4cccaeb12ccf38adc2b9c539456fa5abda95a45`
